@@ -203,9 +203,9 @@ jobs:
           node-version: "20"
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-ios
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
 
-      - name: Install XcodeGen & build iOS app bundle
+      - name: Install XcodeGen & build frontend
         working-directory: apps/desktop
         run: |
           set -euo pipefail
@@ -213,14 +213,23 @@ jobs:
           npm ci
           npm run build
 
-          TEAM_ID="${{ secrets.APPLE_DEVELOPMENT_TEAM }}"
-          if [[ -z "$TEAM_ID" ]]; then
-            TEAM_ID="0000000000"
-          fi
-
+      - name: Initialize Tauri iOS project
+        working-directory: apps/desktop
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM || '0000000000' }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const p = "src-tauri/tauri.conf.json";
+            const cfg = JSON.parse(fs.readFileSync(p, "utf8"));
+            cfg.bundle = cfg.bundle || {};
+            cfg.bundle.iOS = cfg.bundle.iOS || {};
+            cfg.bundle.iOS.developmentTeam = process.env.APPLE_DEVELOPMENT_TEAM;
+            fs.writeFileSync(p, JSON.stringify(cfg, null, 2));
+          '
           npx tauri ios init --ci --skip-targets-install
 
-          # Merge Syncore iOS privacy usage descriptions into generated Info.plist
           PLIST_TARGET="$(find src-tauri/gen/apple -name 'Info.plist' -maxdepth 3 | head -n 1)"
           if [[ -n "$PLIST_TARGET" ]]; then
             /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Air-Gapped RaptorQ QR ve E2EE goruntulu arama icin kamera erisimi gerekir.'" "$PLIST_TARGET" || true
@@ -229,25 +238,30 @@ jobs:
             /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string 'Dual-Vault kasa kilidini Secure Enclave ile acmak icin biyometrik dogrulama kullanilir.'" "$PLIST_TARGET" || true
           fi
 
-          # Compile Rust staticlib for aarch64-apple-ios & build iOS .app bundle
+      - name: Build iOS ARM64 .app bundle
+        working-directory: apps/desktop
+        env:
+          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM || '0000000000' }}
+        run: |
+          set -euo pipefail
           if [[ "${{ secrets.APPLE_DEVELOPMENT_TEAM }}" != "" ]]; then
             npx tauri ios build --ignore-version-mismatches --ci --target aarch64
           else
-            cargo build --manifest-path src-tauri/Cargo.toml --release --target aarch64-apple-ios --lib
             PROJ_PATH="$(find src-tauri/gen/apple -name '*.xcodeproj' -maxdepth 2 | head -n 1)"
             SCHEME_NAME="$(xcodebuild -list -project "$PROJ_PATH" | awk '/Schemes:/{flag=1;next} flag && NF{print $1; exit}')"
             echo "Building Xcode project=$PROJ_PATH scheme=$SCHEME_NAME (unsigned CI IPA)"
             xcodebuild \
               -project "$PROJ_PATH" \
               -scheme "$SCHEME_NAME" \
-              -configuration release \
+              -configuration Release \
               -sdk iphoneos \
               -arch arm64 \
               -derivedDataPath src-tauri/gen/apple/build \
-              DEVELOPMENT_TEAM="$TEAM_ID" \
+              DEVELOPMENT_TEAM="$APPLE_DEVELOPMENT_TEAM" \
               CODE_SIGN_IDENTITY="" \
               CODE_SIGNING_REQUIRED=NO \
               CODE_SIGNING_ALLOWED=NO \
+              PROVISIONING_PROFILE_SPECIFIER="" \
               build
           fi
 
