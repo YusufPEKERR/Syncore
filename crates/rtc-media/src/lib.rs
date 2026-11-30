@@ -9,7 +9,9 @@ pub use constants::{
 };
 pub use error::RtcError;
 pub use relay::{MediaRelayHandle, RelayMediaClient, spawn_media_relay};
-pub use session::{RtcCallSession, TurnRelayCredentials, create_relay_only_peer_connection};
+#[cfg(not(target_os = "ios"))]
+pub use session::create_relay_only_peer_connection;
+pub use session::{RtcCallSession, TurnRelayCredentials};
 pub use sframe::{MediaKind, MlsSFrameContext, SFrameCipher};
 
 #[cfg(test)]

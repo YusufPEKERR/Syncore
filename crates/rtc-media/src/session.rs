@@ -1,17 +1,30 @@
+#[cfg(not(target_os = "ios"))]
 use std::sync::Arc;
 
+#[cfg(not(target_os = "ios"))]
 use webrtc::api::APIBuilder;
+#[cfg(not(target_os = "ios"))]
 use webrtc::api::media_engine::MediaEngine;
+#[cfg(not(target_os = "ios"))]
 use webrtc::ice_transport::ice_server::RTCIceServer;
+#[cfg(not(target_os = "ios"))]
 use webrtc::peer_connection::RTCPeerConnection;
+#[cfg(not(target_os = "ios"))]
 use webrtc::peer_connection::configuration::RTCConfiguration;
+#[cfg(not(target_os = "ios"))]
 use webrtc::peer_connection::policy::ice_transport_policy::RTCIceTransportPolicy;
+#[cfg(not(target_os = "ios"))]
 use webrtc::rtp::header::Header as RtpHeader;
+#[cfg(not(target_os = "ios"))]
 use webrtc::rtp::packet::Packet as RtpPacket;
+#[cfg(not(target_os = "ios"))]
 use webrtc::util::marshal::{Marshal, Unmarshal};
 
 use crate::error::RtcError;
 use crate::sframe::{MediaKind, MlsSFrameContext, SFrameCipher};
+
+#[cfg(target_os = "ios")]
+const RTP_FIXED_HEADER_LEN: usize = 12;
 
 /// E2EE WebRTC/RTP call & screen-share media session wrapping `MlsSFrameContext`.
 pub struct RtcCallSession {
@@ -52,32 +65,68 @@ impl RtcCallSession {
         self.sequence_number = self.sequence_number.wrapping_add(1);
         self.timestamp = self.timestamp.wrapping_add(960);
 
-        let rtp = RtpPacket {
-            header: RtpHeader {
-                version: 2,
-                payload_type: kind.rtp_payload_type(),
-                sequence_number: seq,
-                timestamp: self.timestamp,
-                ssrc: self.ssrc,
-                ..Default::default()
-            },
-            payload: encrypted_sframe.into(),
-        };
+        #[cfg(not(target_os = "ios"))]
+        {
+            let rtp = RtpPacket {
+                header: RtpHeader {
+                    version: 2,
+                    payload_type: kind.rtp_payload_type(),
+                    sequence_number: seq,
+                    timestamp: self.timestamp,
+                    ssrc: self.ssrc,
+                    ..Default::default()
+                },
+                payload: encrypted_sframe.into(),
+            };
 
-        let bytes = rtp
-            .marshal()
-            .map_err(|err| RtcError::RtpCodec(err.to_string()))?;
-        Ok(bytes.to_vec())
+            let bytes = rtp
+                .marshal()
+                .map_err(|err| RtcError::RtpCodec(err.to_string()))?;
+            Ok(bytes.to_vec())
+        }
+
+        #[cfg(target_os = "ios")]
+        {
+            let mut out = Vec::with_capacity(RTP_FIXED_HEADER_LEN + encrypted_sframe.len());
+            out.push(0x80); // RFC 3550 version=2, padding=0, extension=0, csrc_count=0
+            out.push(kind.rtp_payload_type() & 0x7F);
+            out.extend_from_slice(&seq.to_be_bytes());
+            out.extend_from_slice(&self.timestamp.to_be_bytes());
+            out.extend_from_slice(&self.ssrc.to_be_bytes());
+            out.extend_from_slice(&encrypted_sframe);
+            Ok(out)
+        }
     }
 
     /// Unmarshals a received RTP packet and decrypts its SFrame E2EE media payload.
     pub fn open_rtp_frame(
         &mut self,
-        mut rtp_wire: &[u8],
+        #[allow(unused_mut)] mut rtp_wire: &[u8],
     ) -> Result<(MediaKind, Vec<u8>), RtcError> {
-        let rtp = RtpPacket::unmarshal(&mut rtp_wire)
-            .map_err(|err| RtcError::RtpCodec(err.to_string()))?;
-        self.sframe.decrypt_frame(&rtp.payload)
+        #[cfg(not(target_os = "ios"))]
+        {
+            let rtp = RtpPacket::unmarshal(&mut rtp_wire)
+                .map_err(|err| RtcError::RtpCodec(err.to_string()))?;
+            self.sframe.decrypt_frame(&rtp.payload)
+        }
+
+        #[cfg(target_os = "ios")]
+        {
+            if rtp_wire.len() < RTP_FIXED_HEADER_LEN {
+                return Err(RtcError::RtpCodec(
+                    "RTP packet shorter than 12-byte header".into(),
+                ));
+            }
+            if (rtp_wire[0] >> 6) != 2 {
+                return Err(RtcError::RtpCodec("unsupported RTP version".into()));
+            }
+            let csrc_len = usize::from(rtp_wire[0] & 0x0F) * 4;
+            let payload_offset = RTP_FIXED_HEADER_LEN + csrc_len;
+            if rtp_wire.len() < payload_offset {
+                return Err(RtcError::RtpCodec("truncated RTP CSRC list".into()));
+            }
+            self.sframe.decrypt_frame(&rtp_wire[payload_offset..])
+        }
     }
 }
 
@@ -91,6 +140,7 @@ pub struct TurnRelayCredentials {
 
 /// Builds a pure-Rust `webrtc-rs` PeerConnection locked to `RTCIceTransportPolicy::Relay`
 /// so local/public IP addresses are never leaked directly to call peers.
+#[cfg(not(target_os = "ios"))]
 pub async fn create_relay_only_peer_connection(
     turn: TurnRelayCredentials,
 ) -> Result<Arc<RTCPeerConnection>, RtcError> {

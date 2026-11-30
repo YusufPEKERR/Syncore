@@ -10,8 +10,10 @@ blake3.workspace = true
 chacha20poly1305.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
-webrtc.workspace = true
 zeroize.workspace = true
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+webrtc.workspace = true
 
 [dev-dependencies]
 mls-sync.workspace = true
