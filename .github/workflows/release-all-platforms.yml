@@ -242,7 +242,19 @@ jobs:
         working-directory: apps/desktop
         run: |
           set -euo pipefail
-          cargo build --manifest-path src-tauri/Cargo.toml --release --target aarch64-apple-ios --lib
+          export SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export IPHONEOS_DEPLOYMENT_TARGET="15.0"
+          set +e
+          cargo build --manifest-path src-tauri/Cargo.toml --release --target aarch64-apple-ios --lib > /tmp/ios-cargo.log 2>&1
+          STATUS=$?
+          set -e
+          tail -n 80 /tmp/ios-cargo.log
+          if [[ $STATUS -ne 0 ]]; then
+            grep -iE "error(\[E[0-9]+\])?:|failed|cannot find" /tmp/ios-cargo.log | tail -n 15 | while IFS= read -r line; do
+              echo "::error::ios-cargo: $line"
+            done
+            exit $STATUS
+          fi
 
       - name: Build iOS ARM64 .app bundle
         working-directory: apps/desktop
