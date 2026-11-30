@@ -1,0 +1,13 @@
+[package]
+name = "opsec-radar"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+mls-sync.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+[package]
+name = "cover-traffic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+crypto-pq.workspace = true
+getrandom.workspace = true
+rand.workspace = true
+rand_distr.workspace = true
+thiserror.workspace = true
+wire-rkyv.workspace = true
+
+[lints]
+workspace = true

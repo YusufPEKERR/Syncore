@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Air-Gapped RaptorQ QR kod tarama ve uçtan uca şifreli görüntülü aramalar için kamera erişimi gerekir.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Uçtan uca şifreli SFrame sesli aramalar ve cihaz içi çevrimdışı ses dökümü için mikrofon erişimi gerekir.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Şebekesiz LoRa afet telsizi (SX1262/Heltec/T-Beam) BLE köprüsü için Bluetooth erişimi gerekir.</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>Dual-Vault kasa kilidini Secure Enclave ile açmak için biyometrik doğrulama kullanılır.</string>
+</dict>
+</plist>

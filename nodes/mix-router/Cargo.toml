@@ -1,0 +1,16 @@
+[package]
+name = "mix-router"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+common-win.workspace = true
+crypto-pq.workspace = true
+quinn.workspace = true
+tokio.workspace = true
+wire-rkyv.workspace = true
+
+[lints]
+workspace = true

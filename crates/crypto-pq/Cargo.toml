@@ -1,0 +1,25 @@
+[package]
+name = "crypto-pq"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+blake3.workspace = true
+chacha20poly1305.workspace = true
+curve25519-dalek.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+hkdf.workspace = true
+ml-dsa.workspace = true
+ml-kem.workspace = true
+sha3.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+wire-rkyv.workspace = true
+x25519-dalek.workspace = true
+zeroize.workspace = true
+
+[lints]
+workspace = true

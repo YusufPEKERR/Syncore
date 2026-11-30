@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #000000;
+  --bg-surface: #0a0a0c;
+  --bg-elevated: rgba(16, 28, 23, 0.72);
+  --border-subtle: rgba(16, 185, 129, 0.14);
+  --accent-emerald: #10b981;
+  --accent-emerald-bright: #34d399;
+  --text-primary: #ecfdf5;
+  --text-muted: #86a397;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(16, 185, 129, 0.25) transparent;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: "Inter", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "syncore-tuf-release/v1",
+  "version": "0.1.0",
+  "channel": "stable",
+  "published_at": "2026-11-30T10:36:04.396Z",
+  "signature_policy": {
+    "quorum": "2-of-3",
+    "algorithms": [
+      "Ed25519",
+      "ML-DSA-65"
+    ]
+  },
+  "artifacts": {
+    "windows_x64_msi": {
+      "filename": "Syncore-0.1.0-x64-enterprise.msi",
+      "format": "msi",
+      "arch": "x86_64-pc-windows-msvc",
+      "size_bytes": 3907584,
+      "status": "available",
+      "sha256": "04351649dc19390614e63fa9fcac2c95ce561fb6f0c39db6e4ddfacc3b859cc2"
+    },
+    "windows_x64_setup": {
+      "filename": "Syncore-0.1.0-x64-setup.exe",
+      "format": "nsis-setup",
+      "arch": "x86_64-pc-windows-msvc",
+      "size_bytes": 2819002,
+      "status": "available",
+      "sha256": "8c996a9052b0dc80c02bdda72522cd2feaf6e3904c0cdfdc7efcf783ccd6fdc3"
+    }
+  }
+}

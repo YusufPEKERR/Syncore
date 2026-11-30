@@ -1,0 +1,21 @@
+[package]
+name = "fuzz-suite"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+arbitrary.workspace = true
+common-win.workspace = true
+crypto-pq.workspace = true
+lora-bridge.workspace = true
+media-sanitizer.workspace = true
+rtc-media.workspace = true
+wire-rkyv.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

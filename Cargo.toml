@@ -1,0 +1,93 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/wire-rkyv",
+    "crates/crypto-pq",
+    "crates/storage-vault",
+    "crates/transport-client",
+    "crates/mls-sync",
+    "crates/media-sanitizer",
+    "crates/rtc-media",
+    "crates/updater-core",
+    "crates/lora-bridge",
+    "crates/local-stt",
+    "crates/airgap-qr",
+    "crates/dpi-cloak",
+    "crates/ram-hardening",
+    "crates/cover-traffic",
+    "crates/opsec-radar",
+    "crates/fuzz-suite",
+    "nodes/common-win",
+    "nodes/mix-router",
+    "nodes/mailbox-ram",
+    "nodes/blob-edge",
+    "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zeroize = { version = "1.9", features = ["derive"] }
+rkyv = { version = "0.8", features = ["bytecheck"] }
+ml-kem = { version = "0.3", features = ["getrandom", "zeroize"] }
+ml-dsa = { version = "0.1", features = ["getrandom", "zeroize"] }
+x25519-dalek = { version = "3.0", features = ["static_secrets", "getrandom", "zeroize"] }
+ed25519-dalek = { version = "3.0", features = ["rand_core", "zeroize"] }
+curve25519-dalek = { version = "5.0", features = ["zeroize"] }
+chacha20poly1305 = { version = "0.11", features = ["zeroize"] }
+hkdf = "0.13"
+sha3 = { version = "0.12", features = ["zeroize"] }
+blake3 = { version = "1.8", features = ["pure"] }
+subtle = "2.6"
+getrandom = "0.4"
+argon2 = { version = "0.6", features = ["zeroize"] }
+rusqlite = { version = "0.37", features = ["bundled", "serialize"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util"] }
+quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-ring", "bloom"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
+openmls = "0.7"
+openmls_rust_crypto = "0.4"
+openmls_basic_credential = "0.4"
+openmls_traits = "0.4"
+tls_codec = "0.4"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+webrtc = "0.14"
+raptorq = "1.7"
+qrcode = { version = "0.15", default-features = false, features = ["image"] }
+rqrr = { version = "0.10", default-features = false, features = ["img"] }
+serialport = { version = "4.10", default-features = false }
+lz4_flex = "0.14"
+rand = "0.10"
+rand_distr = "0.6"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
+arbitrary = { version = "1.5", features = ["derive"] }
+windows-sys = { version = "0.59", features = ["Win32_System_Memory", "Win32_System_Diagnostics_Debug", "Win32_Foundation"] }
+libc = "0.2"
+lora-bridge = { path = "crates/lora-bridge" }
+mls-sync = { path = "crates/mls-sync" }
+media-sanitizer = { path = "crates/media-sanitizer" }
+rtc-media = { path = "crates/rtc-media" }
+storage-vault = { path = "crates/storage-vault" }
+updater-core = { path = "crates/updater-core" }
+wire-rkyv = { path = "crates/wire-rkyv" }
+crypto-pq = { path = "crates/crypto-pq" }
+common-win = { path = "nodes/common-win" }
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

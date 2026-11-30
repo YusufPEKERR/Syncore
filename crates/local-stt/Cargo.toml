@@ -1,0 +1,17 @@
+[package]
+name = "local-stt"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# Optional heavy ML backend gated per AGENTS.md so standard MSVC workspace builds stay fast.
+whisper-candle = []
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true

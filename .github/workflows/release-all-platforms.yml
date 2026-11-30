@@ -1,0 +1,266 @@
+name: Syncore Multi-Platform Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.1.0)"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_RELEASE_LTO: thin
+
+jobs:
+  resolve-version:
+    name: Resolve Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - id: ver
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            RAW="${{ inputs.version }}"
+          else
+            RAW="${GITHUB_REF_NAME}"
+          fi
+          CLEAN="${RAW#v}"
+          echo "version=${CLEAN}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${CLEAN}" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Windows Setup (.exe & .msi)
+    needs: resolve-version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install desktop dependencies & build NSIS + MSI
+        shell: pwsh
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npx tauri build --ignore-version-mismatches --bundles nsis,msi
+
+      - name: Stage standardized Windows artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-out | Out-Null
+          $exe = Get-ChildItem -Recurse -Path target -Filter "*-setup.exe" | Select-Object -First 1
+          $msi = Get-ChildItem -Recurse -Path target -Filter "*.msi" | Select-Object -First 1
+          Copy-Item $exe.FullName "release-out/Syncore-${{ needs.resolve-version.outputs.version }}-x64-setup.exe"
+          Copy-Item $msi.FullName "release-out/Syncore-${{ needs.resolve-version.outputs.version }}-x64-enterprise.msi"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installers
+          path: release-out/*
+
+  build-macos:
+    name: macOS Universal (.pkg)
+    needs: resolve-version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Install desktop dependencies & build Universal .app
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npx tauri build --ignore-version-mismatches --target universal-apple-darwin --bundles app
+
+      - name: Package Syncore.app into .pkg installer
+        run: |
+          mkdir -p release-out
+          APP_PATH="$(find target apps/desktop/src-tauri/target -path '*/bundle/macos/*.app' -maxdepth 6 2>/dev/null | head -n 1)"
+          if [[ -z "$APP_PATH" ]]; then
+            echo "Could not locate built Syncore.app bundle"
+            exit 1
+          fi
+          pkgbuild \
+            --component "$APP_PATH" \
+            --install-location /Applications \
+            --version "${{ needs.resolve-version.outputs.version }}" \
+            "release-out/Syncore-${{ needs.resolve-version.outputs.version }}-universal.pkg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-installer
+          path: release-out/*.pkg
+
+  build-android:
+    name: Android ARM64 (.apk)
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android NDK & build ARM64 APK
+        working-directory: apps/desktop
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          yes | sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          export NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          npm ci
+          npx tauri android init --ci
+          cp src-tauri/mobile/android/AndroidManifest.xml src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          npx tauri android build --ignore-version-mismatches --ci --apk --target aarch64
+
+      - name: Sign & stage installable Android APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+        run: |
+          mkdir -p release-out
+          RAW_APK="$(find apps/desktop/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)"
+          OUT_APK="release-out/Syncore-${{ needs.resolve-version.outputs.version }}-arm64-v8a.apk"
+          if [[ "$RAW_APK" == *unsigned* ]]; then
+            keytool -genkeypair -v -keystore /tmp/syncore-ci.jks -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -alias syncore -storepass syncoreci -keypass syncoreci \
+              -dname "CN=Syncore, O=Syncore Security, C=TR"
+            "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 "$RAW_APK" /tmp/aligned.apk
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+              --ks /tmp/syncore-ci.jks --ks-key-alias syncore \
+              --ks-pass pass:syncoreci --key-pass pass:syncoreci \
+              --out "$OUT_APK" /tmp/aligned.apk
+          else
+            cp "$RAW_APK" "$OUT_APK"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-installer
+          path: release-out/*.apk
+
+  build-ios:
+    name: iOS ARM64 (.ipa)
+    needs: resolve-version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Initialize & build iOS app bundle
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npx tauri ios init --ci
+          PLIST_TARGET="$(find src-tauri/gen/apple -name 'Info.plist' -maxdepth 3 | head -n 1)"
+          if [[ -n "$PLIST_TARGET" ]]; then
+            cp src-tauri/mobile/ios/Info.plist "$PLIST_TARGET"
+          fi
+          npx tauri ios build --ignore-version-mismatches --ci || (
+            cd src-tauri/gen/apple &&
+            xcodebuild -scheme Syncore_iOS -configuration release -sdk iphoneos \
+              -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          )
+
+      - name: Package standardized iOS IPA
+        run: |
+          mkdir -p release-out
+          IPA_PATH="$(find apps/desktop/src-tauri/gen/apple -name '*.ipa' 2>/dev/null | head -n 1)"
+          if [[ -n "$IPA_PATH" ]]; then
+            cp "$IPA_PATH" "release-out/Syncore-${{ needs.resolve-version.outputs.version }}-ios-arm64.ipa"
+          else
+            APP_PATH="$(find apps/desktop/src-tauri/gen/apple -name '*.app' 2>/dev/null | head -n 1)"
+            if [[ -z "$APP_PATH" ]]; then
+              echo "Could not locate built iOS .app or .ipa artifact"
+              exit 1
+            fi
+            mkdir -p Payload
+            cp -R "$APP_PATH" Payload/
+            zip -qr "release-out/Syncore-${{ needs.resolve-version.outputs.version }}-ios-arm64.ipa" Payload
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-installer
+          path: release-out/*.ipa
+
+  publish-release:
+    name: Generate Checksums, Publish Release & Build Web
+    needs:
+      - resolve-version
+      - build-windows
+      - build-macos
+      - build-android
+      - build-ios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-bundle
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt & TUF Manifest
+        run: |
+          node apps/web/scripts/generate-release-manifest.mjs release-bundle "${{ needs.resolve-version.outputs.version }}"
+
+      - name: Publish GitHub Release with all 4 platforms
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.resolve-version.outputs.tag }}
+          name: Syncore ${{ needs.resolve-version.outputs.tag }}
+          files: release-bundle/*
+          generate_release_notes: true
+
+      - name: Build official web portal linked to published release
+        working-directory: apps/web
+        env:
+          VITE_DOWNLOAD_BASE_URL: https://github.com/${{ github.repository }}/releases/download/${{ needs.resolve-version.outputs.tag }}
+        run: |
+          cp ../../release-bundle/SHA256SUMS.txt public/downloads/
+          cp "../../release-bundle/syncore-${{ needs.resolve-version.outputs.version }}.tuf.json" public/downloads/
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: syncore-web-dist
+          path: apps/web/dist

@@ -1,0 +1,26 @@
+[package]
+name = "transport-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+blake3.workspace = true
+chacha20poly1305.workspace = true
+common-win.workspace = true
+crypto-pq.workspace = true
+getrandom.workspace = true
+quinn.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+wire-rkyv.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+blob-edge = { path = "../../nodes/blob-edge" }
+mailbox-ram = { path = "../../nodes/mailbox-ram" }
+mix-router = { path = "../../nodes/mix-router" }
+
+[lints]
+workspace = true

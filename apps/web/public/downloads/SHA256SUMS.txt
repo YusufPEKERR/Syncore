@@ -1,0 +1,5 @@
+# Syncore v0.1.0 — Resmi Sürüm SHA-256 Özet Listesi
+# İmza Politikası: 2/3 Ed25519 + ML-DSA-65 TUF Kuorumu
+
+04351649dc19390614e63fa9fcac2c95ce561fb6f0c39db6e4ddfacc3b859cc2  Syncore-0.1.0-x64-enterprise.msi
+8c996a9052b0dc80c02bdda72522cd2feaf6e3904c0cdfdc7efcf783ccd6fdc3  Syncore-0.1.0-x64-setup.exe
