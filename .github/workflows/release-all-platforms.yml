@@ -266,6 +266,29 @@ jobs:
           if [[ "${{ secrets.APPLE_DEVELOPMENT_TEAM }}" != "" ]]; then
             npx tauri ios build --ignore-version-mismatches --ci --target aarch64
           else
+            # Stage the compiled aarch64-apple-ios Rust staticlib & web assets for direct unsigned xcodebuild
+            RUST_LIB="$(find ../../target target src-tauri/target -path '*/aarch64-apple-ios/release/lib*.a' 2>/dev/null | head -n 1)"
+            if [[ -z "$RUST_LIB" ]]; then
+              echo "::error::Could not find compiled aarch64-apple-ios staticlib"
+              exit 1
+            fi
+            echo "Found compiled iOS staticlib: $RUST_LIB"
+            mkdir -p src-tauri/gen/apple/Externals/arm64/release src-tauri/gen/apple/Externals/arm64/Release src-tauri/gen/apple/assets
+            cp "$RUST_LIB" src-tauri/gen/apple/Externals/arm64/release/libapp.a
+            cp "$RUST_LIB" src-tauri/gen/apple/Externals/arm64/Release/libapp.a
+            cp "$RUST_LIB" "src-tauri/gen/apple/Externals/arm64/release/$(basename "$RUST_LIB")"
+            cp -R dist/. src-tauri/gen/apple/assets/
+
+            # Remove the interactive tauri xcode-script preBuildScripts hook and regenerate Xcode project
+            node -e '
+              const fs = require("fs");
+              const p = "src-tauri/gen/apple/project.yml";
+              let yml = fs.readFileSync(p, "utf8");
+              yml = yml.replace(/\n\s*preBuildScripts:[\s\S]*?(?=\n    [a-zA-Z]|\n\S|$)/g, "\n");
+              fs.writeFileSync(p, yml, "utf8");
+            '
+            (cd src-tauri/gen/apple && xcodegen generate)
+
             PROJ_PATH="$(find src-tauri/gen/apple -name '*.xcodeproj' -maxdepth 2 | head -n 1)"
             META_JSON="$(xcodebuild -list -json -project "$PROJ_PATH")"
             SCHEME_NAME="$(node -e 'const d = JSON.parse(process.argv[1]); console.log(d.project.schemes[0]);' "$META_JSON")"
