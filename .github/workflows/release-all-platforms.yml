@@ -123,37 +123,63 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
 
-      - name: Install Android NDK & build ARM64 APK
+      - name: Configure pre-installed Android SDK/NDK & build ARM64 APK
         working-directory: apps/desktop
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
         run: |
-          yes | sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" > /dev/null
-          export NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -n 1)}"
+          echo "Using ANDROID_HOME=$ANDROID_HOME"
+          echo "Using NDK_HOME=$NDK_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+
           npm ci
-          npx tauri android init --ci
-          cp src-tauri/mobile/android/AndroidManifest.xml src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          npx tauri android init --ci --skip-targets-install
+
+          # Merge Syncore camera, audio & BLE LoRa permissions into generated manifest
+          MANIFEST="src-tauri/gen/android/app/src/main/AndroidManifest.xml"
+          node -e '
+            const fs = require("fs");
+            const p = process.argv[1];
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.BLUETOOTH_SCAN",
+              "android.permission.BLUETOOTH_CONNECT",
+              "android.permission.BLUETOOTH_ADVERTISE"
+            ].map(name => `    <uses-permission android:name="${name}" />`).join("\n");
+            xml = xml.replace("<application", `${perms}\n    <application`);
+            fs.writeFileSync(p, xml, "utf8");
+          ' "$MANIFEST"
+
           npx tauri android build --ignore-version-mismatches --ci --apk --target aarch64
 
       - name: Sign & stage installable Android APK
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
         run: |
+          set -euo pipefail
           mkdir -p release-out
           RAW_APK="$(find apps/desktop/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)"
+          if [[ -z "$RAW_APK" ]]; then
+            echo "Could not locate built APK"
+            exit 1
+          fi
           OUT_APK="release-out/Syncore-${{ needs.resolve-version.outputs.version }}-arm64-v8a.apk"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           if [[ "$RAW_APK" == *unsigned* ]]; then
             keytool -genkeypair -v -keystore /tmp/syncore-ci.jks -storetype PKCS12 \
               -keyalg RSA -keysize 2048 -validity 3650 \
               -alias syncore -storepass syncoreci -keypass syncoreci \
               -dname "CN=Syncore, O=Syncore Security, C=TR"
-            "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 "$RAW_APK" /tmp/aligned.apk
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" /tmp/aligned.apk
+            "$BUILD_TOOLS/apksigner" sign \
               --ks /tmp/syncore-ci.jks --ks-key-alias syncore \
               --ks-pass pass:syncoreci --key-pass pass:syncoreci \
               --out "$OUT_APK" /tmp/aligned.apk
@@ -179,33 +205,66 @@ jobs:
         with:
           targets: aarch64-apple-ios
 
-      - name: Initialize & build iOS app bundle
+      - name: Install XcodeGen & build iOS app bundle
         working-directory: apps/desktop
         run: |
+          set -euo pipefail
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           npm ci
-          npx tauri ios init --ci
+          npm run build
+
+          TEAM_ID="${{ secrets.APPLE_DEVELOPMENT_TEAM }}"
+          if [[ -z "$TEAM_ID" ]]; then
+            TEAM_ID="0000000000"
+          fi
+
+          npx tauri ios init --ci --skip-targets-install
+
+          # Merge Syncore iOS privacy usage descriptions into generated Info.plist
           PLIST_TARGET="$(find src-tauri/gen/apple -name 'Info.plist' -maxdepth 3 | head -n 1)"
           if [[ -n "$PLIST_TARGET" ]]; then
-            cp src-tauri/mobile/ios/Info.plist "$PLIST_TARGET"
+            /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Air-Gapped RaptorQ QR ve E2EE goruntulu arama icin kamera erisimi gerekir.'" "$PLIST_TARGET" || true
+            /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'SFrame E2EE sesli aramalar icin mikrofon erisimi gerekir.'" "$PLIST_TARGET" || true
+            /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'Sebekesiz LoRa afet telsizi BLE koprusu icin Bluetooth erisimi gerekir.'" "$PLIST_TARGET" || true
+            /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string 'Dual-Vault kasa kilidini Secure Enclave ile acmak icin biyometrik dogrulama kullanilir.'" "$PLIST_TARGET" || true
           fi
-          npx tauri ios build --ignore-version-mismatches --ci || (
-            cd src-tauri/gen/apple &&
-            xcodebuild -scheme Syncore_iOS -configuration release -sdk iphoneos \
-              -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-          )
+
+          # Compile Rust staticlib for aarch64-apple-ios & build iOS .app bundle
+          if [[ "${{ secrets.APPLE_DEVELOPMENT_TEAM }}" != "" ]]; then
+            npx tauri ios build --ignore-version-mismatches --ci --target aarch64
+          else
+            cargo build --manifest-path src-tauri/Cargo.toml --release --target aarch64-apple-ios --lib
+            PROJ_PATH="$(find src-tauri/gen/apple -name '*.xcodeproj' -maxdepth 2 | head -n 1)"
+            SCHEME_NAME="$(xcodebuild -list -project "$PROJ_PATH" | awk '/Schemes:/{flag=1;next} flag && NF{print $1; exit}')"
+            echo "Building Xcode project=$PROJ_PATH scheme=$SCHEME_NAME (unsigned CI IPA)"
+            xcodebuild \
+              -project "$PROJ_PATH" \
+              -scheme "$SCHEME_NAME" \
+              -configuration release \
+              -sdk iphoneos \
+              -arch arm64 \
+              -derivedDataPath src-tauri/gen/apple/build \
+              DEVELOPMENT_TEAM="$TEAM_ID" \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          fi
 
       - name: Package standardized iOS IPA
         run: |
+          set -euo pipefail
           mkdir -p release-out
           IPA_PATH="$(find apps/desktop/src-tauri/gen/apple -name '*.ipa' 2>/dev/null | head -n 1)"
           if [[ -n "$IPA_PATH" ]]; then
             cp "$IPA_PATH" "release-out/Syncore-${{ needs.resolve-version.outputs.version }}-ios-arm64.ipa"
           else
-            APP_PATH="$(find apps/desktop/src-tauri/gen/apple -name '*.app' 2>/dev/null | head -n 1)"
+            APP_PATH="$(find apps/desktop/src-tauri/gen/apple/build -name '*.app' 2>/dev/null | head -n 1)"
             if [[ -z "$APP_PATH" ]]; then
               echo "Could not locate built iOS .app or .ipa artifact"
               exit 1
             fi
+            rm -rf Payload
             mkdir -p Payload
             cp -R "$APP_PATH" Payload/
             zip -qr "release-out/Syncore-${{ needs.resolve-version.outputs.version }}-ios-arm64.ipa" Payload

@@ -13,7 +13,14 @@ pub use service::{
 };
 pub use stealth::StealthProfile;
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[cfg(mobile)]
+#[tauri::mobile_entry_point]
+pub fn mobile_entry() {
+    if let Err(err) = run() {
+        eprintln!("syncore mobile failed: {err}");
+    }
+}
+
 pub fn run() -> Result<(), DesktopError> {
     let vault_path = std::env::temp_dir().join("syncore_desktop_vault.bin");
     let core = SyncoreDesktopCore::init(vault_path)?;
