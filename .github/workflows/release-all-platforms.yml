@@ -230,7 +230,7 @@ jobs:
           '
           npx tauri ios init --ci --skip-targets-install
 
-          PLIST_TARGET="$(find src-tauri/gen/apple -name 'Info.plist' -maxdepth 3 | head -n 1)"
+          PLIST_TARGET="$(find src-tauri/gen/apple -name 'Info.plist' -maxdepth 3 2>/dev/null | head -n 1 || true)"
           if [[ -n "$PLIST_TARGET" ]]; then
             /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Air-Gapped RaptorQ QR ve E2EE goruntulu arama icin kamera erisimi gerekir.'" "$PLIST_TARGET" || true
             /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'SFrame E2EE sesli aramalar icin mikrofon erisimi gerekir.'" "$PLIST_TARGET" || true
@@ -267,7 +267,7 @@ jobs:
             npx tauri ios build --ignore-version-mismatches --ci --target aarch64
           else
             # Stage the compiled aarch64-apple-ios Rust staticlib & web assets for direct unsigned xcodebuild
-            RUST_LIB="$(find ../../target target src-tauri/target -path '*/aarch64-apple-ios/release/lib*.a' 2>/dev/null | head -n 1)"
+            RUST_LIB="$(find ../../target -path '*/aarch64-apple-ios/release/lib*.a' 2>/dev/null | head -n 1 || true)"
             if [[ -z "$RUST_LIB" ]]; then
               echo "::error::Could not find compiled aarch64-apple-ios staticlib"
               exit 1
@@ -289,7 +289,7 @@ jobs:
             '
             (cd src-tauri/gen/apple && xcodegen generate)
 
-            PROJ_PATH="$(find src-tauri/gen/apple -name '*.xcodeproj' -maxdepth 2 | head -n 1)"
+            PROJ_PATH="$(find src-tauri/gen/apple -name '*.xcodeproj' -maxdepth 2 2>/dev/null | head -n 1 || true)"
             META_JSON="$(xcodebuild -list -json -project "$PROJ_PATH")"
             SCHEME_NAME="$(node -e 'const d = JSON.parse(process.argv[1]); console.log(d.project.schemes[0]);' "$META_JSON")"
             CONFIG_NAME="$(node -e 'const d = JSON.parse(process.argv[1]); console.log(d.project.configurations.find(c => c.toLowerCase() === "release") || d.project.configurations[0]);' "$META_JSON")"
@@ -325,11 +325,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-out
-          IPA_PATH="$(find apps/desktop/src-tauri/gen/apple -name '*.ipa' 2>/dev/null | head -n 1)"
+          IPA_PATH="$(find apps/desktop/src-tauri/gen/apple -name '*.ipa' 2>/dev/null | head -n 1 || true)"
           if [[ -n "$IPA_PATH" ]]; then
             cp "$IPA_PATH" "release-out/Syncore-${{ needs.resolve-version.outputs.version }}-ios-arm64.ipa"
           else
-            APP_PATH="$(find apps/desktop/src-tauri/gen/apple/build -name '*.app' 2>/dev/null | head -n 1)"
+            APP_PATH="$(find apps/desktop/src-tauri/gen/apple/build -name '*.app' 2>/dev/null | head -n 1 || true)"
             if [[ -z "$APP_PATH" ]]; then
               echo "Could not locate built iOS .app or .ipa artifact"
               exit 1
