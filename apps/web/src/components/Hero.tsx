@@ -70,12 +70,8 @@ export const Hero: Component = () => {
 
           <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a
-              href={
-                recommended().id === "windows"
-                  ? getDownloadUrl(recommended().filename)
-                  : "#indir"
-              }
-              download={recommended().id === "windows" ? recommended().filename : undefined}
+              href={getDownloadUrl(recommended().filename)}
+              download={recommended().filename}
               class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#10B981] px-6 py-3.5 text-sm font-semibold text-[#000000] shadow-[0_0_32px_rgba(16,185,129,0.28)] transition-colors hover:bg-[#34D399] sm:w-auto"
             >
               <PlatformIcon platform={recommended().id} class="h-4 w-4" />

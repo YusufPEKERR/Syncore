@@ -1,5 +1,8 @@
 # Syncore v0.1.0 — Resmi Sürüm SHA-256 Özet Listesi
 # İmza Politikası: 2/3 Ed25519 + ML-DSA-65 TUF Kuorumu
 
-04351649dc19390614e63fa9fcac2c95ce561fb6f0c39db6e4ddfacc3b859cc2  Syncore-0.1.0-x64-enterprise.msi
-8c996a9052b0dc80c02bdda72522cd2feaf6e3904c0cdfdc7efcf783ccd6fdc3  Syncore-0.1.0-x64-setup.exe
+6bc984c91f3ddfeb62cae6e435441b0647114957f2c7e8814f21fe9fb305cf22  Syncore-0.1.0-arm64-v8a.apk
+f455e04724ff42802989006828eb09f48bdb18a851f90bd01cc82a659285e48b  Syncore-0.1.0-ios-arm64.ipa
+d0a9af5ed14361ad1ce348e30023a38f1831c113f444b1039a44a25ed70e2a79  Syncore-0.1.0-universal.pkg
+55b23fb0cb29ff482d265cb3f19a145e3774df45ff6fb44dc1688724c00b59bd  Syncore-0.1.0-x64-enterprise.msi
+e796dcd14bc4a9a0e17a6bff54cd8595106aee8fc204db07c3c1d9be117c3c89  Syncore-0.1.0-x64-setup.exe

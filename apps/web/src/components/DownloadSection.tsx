@@ -397,7 +397,7 @@ export const DownloadSection: Component = () => {
                       Syncore-0.1.0-x64-enterprise.msi
                     </td>
                     <td class="px-4 py-3 text-[#86A397]">64-bit (GPO / Intune)</td>
-                    <td class="px-4 py-3 font-mono text-[11px] text-[#34D399]">3.73 MB · Hazır</td>
+                    <td class="px-4 py-3 font-mono text-[11px] text-[#34D399]">3.86 MB · Hazır</td>
                     <td class="px-4 py-3 text-right">
                       <a
                         href={getDownloadUrl("Syncore-0.1.0-x64-enterprise.msi")}

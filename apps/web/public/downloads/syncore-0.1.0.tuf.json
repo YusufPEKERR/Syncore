@@ -2,7 +2,7 @@
   "schema": "syncore-tuf-release/v1",
   "version": "0.1.0",
   "channel": "stable",
-  "published_at": "2026-11-30T10:36:04.396Z",
+  "published_at": "2026-11-30T12:32:38.483Z",
   "signature_policy": {
     "quorum": "2-of-3",
     "algorithms": [
@@ -11,21 +11,45 @@
     ]
   },
   "artifacts": {
+    "android_arm64_apk": {
+      "filename": "Syncore-0.1.0-arm64-v8a.apk",
+      "format": "apk",
+      "arch": "aarch64-linux-android",
+      "size_bytes": 9812166,
+      "status": "available",
+      "sha256": "6bc984c91f3ddfeb62cae6e435441b0647114957f2c7e8814f21fe9fb305cf22"
+    },
+    "ios_arm64_ipa": {
+      "filename": "Syncore-0.1.0-ios-arm64.ipa",
+      "format": "ipa",
+      "arch": "aarch64-apple-ios",
+      "size_bytes": 3820463,
+      "status": "available",
+      "sha256": "f455e04724ff42802989006828eb09f48bdb18a851f90bd01cc82a659285e48b"
+    },
+    "macos_universal_pkg": {
+      "filename": "Syncore-0.1.0-universal.pkg",
+      "format": "pkg",
+      "arch": "universal-apple-darwin",
+      "size_bytes": 7564769,
+      "status": "available",
+      "sha256": "d0a9af5ed14361ad1ce348e30023a38f1831c113f444b1039a44a25ed70e2a79"
+    },
     "windows_x64_msi": {
       "filename": "Syncore-0.1.0-x64-enterprise.msi",
       "format": "msi",
       "arch": "x86_64-pc-windows-msvc",
-      "size_bytes": 3907584,
+      "size_bytes": 4042752,
       "status": "available",
-      "sha256": "04351649dc19390614e63fa9fcac2c95ce561fb6f0c39db6e4ddfacc3b859cc2"
+      "sha256": "55b23fb0cb29ff482d265cb3f19a145e3774df45ff6fb44dc1688724c00b59bd"
     },
     "windows_x64_setup": {
       "filename": "Syncore-0.1.0-x64-setup.exe",
       "format": "nsis-setup",
       "arch": "x86_64-pc-windows-msvc",
-      "size_bytes": 2819002,
+      "size_bytes": 2898997,
       "status": "available",
-      "sha256": "8c996a9052b0dc80c02bdda72522cd2feaf6e3904c0cdfdc7efcf783ccd6fdc3"
+      "sha256": "e796dcd14bc4a9a0e17a6bff54cd8595106aee8fc204db07c3c1d9be117c3c89"
     }
   }
 }

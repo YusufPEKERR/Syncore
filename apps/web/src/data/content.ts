@@ -54,7 +54,7 @@ export interface EnterpriseFeature {
 
 export const DOWNLOAD_BASE_URL =
   (import.meta.env.VITE_DOWNLOAD_BASE_URL as string | undefined)?.replace(/\/$/, "") ||
-  "/downloads";
+  "https://github.com/YusufPEKERR/Syncore/releases/download/v0.1.0";
 
 export const SYNCORE_RELEASE = {
   version: "0.1.0",
@@ -84,11 +84,11 @@ export const PLATFORM_DOWNLOADS: PlatformDownload[] = [
     osRequirement: "Windows 10 / 11 (64-bit)",
     filename: "Syncore-0.1.0-x64-setup.exe",
     signatureFilename: "SHA256SUMS.txt",
-    fileSize: "2.69 MB",
+    fileSize: "2.76 MB",
     ctaLabel: "Windows Setup İndir (.exe)",
-    secondaryLabel: "Kurumsal MSI Paketi İndir (.msi · 3.73 MB)",
+    secondaryLabel: "Kurumsal MSI Paketi İndir (.msi · 3.86 MB)",
     secondaryFilename: "Syncore-0.1.0-x64-enterprise.msi",
-    sha256: "8c996a9052b0dc80c02bdda72522cd2feaf6e3904c0cdfdc7efcf783ccd6fdc3",
+    sha256: "e796dcd14bc4a9a0e17a6bff54cd8595106aee8fc204db07c3c1d9be117c3c89",
     verifyCmdLabel: "PowerShell SHA-256 Doğrulama",
     verifyCmd: "Get-FileHash .\\Syncore-0.1.0-x64-setup.exe -Algorithm SHA256",
     highlights: [
@@ -110,11 +110,11 @@ export const PLATFORM_DOWNLOADS: PlatformDownload[] = [
     osRequirement: "macOS 13 Ventura ve üzeri",
     filename: "Syncore-0.1.0-universal.pkg",
     signatureFilename: "syncore-0.1.0.tuf.json",
-    fileSize: "macOS Runner",
+    fileSize: "7.21 MB",
     ctaLabel: "macOS Yükleyici İndir (.pkg)",
     secondaryLabel: "TUF Sürüm Manifesti (.json)",
     secondaryFilename: "syncore-0.1.0.tuf.json",
-    sha256: "macOS + Xcode derleme hattından sonra yayınlanır",
+    sha256: "d0a9af5ed14361ad1ce348e30023a38f1831c113f444b1039a44a25ed70e2a79",
     verifyCmdLabel: "Terminal SHA-256 Doğrulama",
     verifyCmd: "shasum -a 256 ~/Downloads/Syncore-0.1.0-universal.pkg",
     highlights: [
@@ -136,11 +136,11 @@ export const PLATFORM_DOWNLOADS: PlatformDownload[] = [
     osRequirement: "Android 7.0+ (API 24 ve üzeri)",
     filename: "Syncore-0.1.0-arm64-v8a.apk",
     signatureFilename: "syncore-0.1.0.tuf.json",
-    fileSize: "Android NDK",
+    fileSize: "9.36 MB",
     ctaLabel: "Android APK İndir (.apk)",
     secondaryLabel: "TUF Sürüm Manifesti (.json)",
     secondaryFilename: "syncore-0.1.0.tuf.json",
-    sha256: "Android SDK/NDK + JDK 17 derleme hattından sonra yayınlanır",
+    sha256: "6bc984c91f3ddfeb62cae6e435441b0647114957f2c7e8814f21fe9fb305cf22",
     verifyCmdLabel: "SHA-256 Paket Doğrulama",
     verifyCmd: "sha256sum Syncore-0.1.0-arm64-v8a.apk",
     highlights: [
@@ -162,11 +162,11 @@ export const PLATFORM_DOWNLOADS: PlatformDownload[] = [
     osRequirement: "iOS / iPadOS 15.0 ve üzeri",
     filename: "Syncore-0.1.0-ios-arm64.ipa",
     signatureFilename: "syncore-0.1.0.tuf.json",
-    fileSize: "macOS Runner",
+    fileSize: "3.64 MB",
     ctaLabel: "iOS IPA İndir (.ipa)",
     secondaryLabel: "TUF Sürüm Manifesti (.json)",
     secondaryFilename: "syncore-0.1.0.tuf.json",
-    sha256: "macOS + Xcode derleme hattından sonra yayınlanır",
+    sha256: "f455e04724ff42802989006828eb09f48bdb18a851f90bd01cc82a659285e48b",
     verifyCmdLabel: "macOS / Linux SHA-256 Doğrulama",
     verifyCmd: "shasum -a 256 Syncore-0.1.0-ios-arm64.ipa",
     highlights: [
